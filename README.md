@@ -6,7 +6,7 @@ One provider, the whole Command Code catalog — Claude, GPT, Gemini, DeepSeek, 
 
 ## Features
 
-- **The whole catalog, nothing hardcoded.** 101 models today, discovered live from `/provider/v1/models` and its `?view=client` twin at startup.
+- **The whole catalog, nothing hardcoded.** All visible models are discovered live from `/provider/v1/models` and its `?view=client` twin at startup.
 - **Capabilities read, not guessed.** Per-model `reasoningEfforts`, `inputModalities`, `maxOutputTokens`, `pricing` (including context tiers) and ZDR reach are taken from the same catalog the Command Code CLI reads.
 - **Native pi provider.** `/login command-code` stores the key in pi's credential store; `COMMANDCODE_API_KEY`, `CMD_API_KEY` and `COMMAND_CODE_API_KEY` work as env fallbacks, and the CLI's own `~/.commandcode/auth.json` is read last.
 - **The right wire per model.** Catalog-driven routing to Anthropic Messages, OpenAI Responses or Chat Completions, with the per-model `baseUrl` each SDK expects — plus persistent per-model overrides.
@@ -45,7 +45,7 @@ On Windows, use `setx COMMANDCODE_API_KEY "your_key_here"` (or your shell's equi
 
 Already logged into the Command Code CLI? This provider reads the key from its auth file too, in this order: `~/.commandcode/auth.json`, `<pi agent dir>/auth.json`, `~/.omp/agent/auth.json`. Accepted shapes are `{"apiKey": "user_..."}`, `{"command-code": {"type": "api", "key": "user_..."}}` and `{"commandcode": "user_..."}`. Nothing is copied or rewritten.
 
-> **Plan requirement:** the Provider API needs a plan with API access — the [Provider plan](https://commandcode.ai/provider) ($15/mo + $1.01 processing fee, pay-as-you-go at cost, credits roll over) or GOAT / Pro / Max / Team. The $1 **Go** plan cannot use the API. Claude Opus and Fable need Max on a subscription *or* the Provider plan.
+> **Billing:** The [Provider API](https://commandcode.ai/docs/provider) can run on credits. GOAT and higher plans can also use their included allowance; Go can only use credits for API requests, not its plan allowance. Some models require a higher tier; see [Pricing & Limits](https://commandcode.ai/docs/resources/pricing-limits#models).
 
 ## Usage
 
@@ -174,7 +174,7 @@ Those models are then excluded from the catalog and the count is reported at sta
 
 ## Cost tracking
 
-Cost tracking works out of the box for **every visible model** — all 101 today, including this month's releases. Prices come from the live catalog, three models are free by design (`$0`, not unknown), the bundled table covers anything the catalog stops pricing, and startup names any model that would otherwise report `$0` without a price.
+Cost tracking uses live catalog pricing first, with bundled rates as a fallback. Free models report `$0`; startup names any model that would otherwise report `$0` because no price is known.
 
 ### Where the numbers come from
 
@@ -238,7 +238,7 @@ This package turns bare status codes into actionable messages.
 | --- | --- |
 | `401 UNAUTHORIZED` | The key is missing, rotated or revoked. Run `/login command-code`, or export a current key. |
 | `403 MODEL_NOT_IN_PLAN` | The model isn't in your plan. Upgrade, or use a different model. |
-| `403 upgrade_required` | Your plan has no API access — the Go plan can't use the Provider API. |
+| `403 upgrade_required` | The Go plan has no credits available for API requests. Add credits or upgrade to GOAT. |
 | `422 cmd_zdr_no_providers` | The model has no ZDR upstream; unset `COMMANDCODE_ZDR` or skip the model. |
 | `400 unsupported_model` | Should never occur — this package routes shapes correctly. Please report it. |
 
@@ -270,7 +270,7 @@ This package checks pi's auth status and verifies the key with a real (cheap) re
 
 ```bash
 npm install
-npm test        # 58 tests
+npm test
 npm run typecheck
 ```
 

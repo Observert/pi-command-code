@@ -20,6 +20,7 @@ import {
   toModel,
   apiForModel,
   costFromPricing,
+  verifyApiKey,
   zdrEnabled,
   zdrSkipList,
 } from "./index.ts";
@@ -618,14 +619,32 @@ test("plan errors are classified into actionable messages", () => {
   assert.equal(notInPlan?.code, "MODEL_NOT_IN_PLAN");
   assert.match(notInPlan!.message, /plan/i);
 
-  const noApi = classifyProviderError("upgrade_required");
-  assert.equal(noApi?.code, "upgrade_required");
-  // The Go plan has no API access; the hint should say so.
-  assert.match(noApi!.message, /Go plan/);
+  const noCredits = classifyProviderError("upgrade_required");
+  assert.equal(noCredits?.code, "upgrade_required");
+  assert.match(noCredits!.message, /Go plan.*credits/i);
+  assert.match(noCredits!.message, /add credits.*or upgrade to GOAT/i);
 
   const zdrGap = classifyProviderError("cmd_zdr_no_providers");
   assert.equal(zdrGap?.code, "cmd_zdr_no_providers");
   assert.match(zdrGap!.message, /ZDR/);
+});
+
+test("the key check distinguishes plan and credit errors from an invalid key", async (t) => {
+  let status = 403;
+  let code = "upgrade_required";
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: { code } }, { status }),
+  );
+
+  assert.deepEqual(await verifyApiKey("test-key"), { ok: true });
+
+  code = "MODEL_NOT_IN_PLAN";
+  assert.deepEqual(await verifyApiKey("test-key"), { ok: true });
+
+  status = 401;
+  code = "UNAUTHORIZED";
+  const invalid = await verifyApiKey("test-key");
+  assert.equal(invalid.ok ? "accepted" : invalid.kind, "rejected");
 });
 
 test("a rejected key is named, not passed through raw", () => {

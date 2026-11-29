@@ -81,7 +81,7 @@ import { withPeakPricing } from "./peak.ts";
 
 export const PROVIDER_ID = "command-code";
 export const PROVIDER_NAME = "Command Code";
-export const PACKAGE_VERSION = "1.3.0";
+export const PACKAGE_VERSION = "1.3.1";
 
 export { API_KEY_ENV_VARS } from "./auth.ts";
 export type { RemoteModel } from "./catalog.ts";
@@ -460,8 +460,10 @@ export async function verifyApiKey(
       error?: { message?: string; code?: string };
     };
     const code = body?.error?.code ?? "";
-    // 403 is also used for plan gating, which is not a credential problem.
-    if (code === "MODEL_NOT_IN_PLAN") return { ok: true };
+    // Plan and credit restrictions are not credential failures.
+    if (res.status === 403 && (code === "MODEL_NOT_IN_PLAN" || code === "upgrade_required")) {
+      return { ok: true };
+    }
     const detail = body?.error?.message;
     return {
       ok: false,
@@ -517,7 +519,7 @@ export function classifyProviderError(
     return {
       code: "upgrade_required",
       message:
-        "Your Command Code plan has no API access. The $1 Go plan cannot use the Provider API; the Provider plan (or GOAT/Pro/Max/Team) can.",
+        "Your Command Code Go plan needs credits to use the Provider API. Add credits at https://commandcode.ai/billing or upgrade to GOAT.",
     };
   }
   if (/cmd_zdr_no_providers/i.test(errorMessage)) {
